@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevant Slider — Showcase</title>
+<style>
+	:root {
+		--ink: #1d1d1f;
+		--muted: #6b6b70;
+		--line: #e3e3e0;
+		--paper: #fbfbfa;
+		--accent: #2f5bd3;
+	}
+	* { box-sizing: border-box; }
+	html, body { margin: 0; height: 100%; }
+	body {
+		display: grid;
+		grid-template-columns: 240px 1fr;
+		grid-template-rows: auto 1fr;
+		font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+		color: var(--ink);
+		background: var(--paper);
+	}
+	header {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+		padding: 18px 24px;
+		border-bottom: 1px solid var(--line);
+	}
+	header h1 { margin: 0; font-size: 18px; font-weight: 650; }
+	header span { color: var(--muted); font-size: 13px; }
+	nav { padding: 16px 12px; border-right: 1px solid var(--line); overflow: auto; }
+	nav a {
+		display: block;
+		padding: 8px 12px;
+		border-radius: 8px;
+		color: inherit;
+		text-decoration: none;
+	}
+	nav a:hover { background: #efefec; }
+	nav a[aria-current="page"] { background: var(--ink); color: #fff; }
+	main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px 24px; gap: 14px; }
+	.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+	.bar h2 { margin: 0; font-size: 22px; }
+	.bar p { margin: 2px 0 0; color: var(--muted); }
+	.screens { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+	.screens button {
+		padding: 6px 14px;
+		border: 0;
+		border-radius: 7px;
+		background: none;
+		font: inherit;
+		color: var(--muted);
+		cursor: pointer;
+	}
+	.screens button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+	.stage { position: relative; flex: 1; min-height: 360px; overflow: hidden; }
+	.frame {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		border: 1px solid var(--line);
+		border-radius: 14px;
+		background: #fff;
+		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+		transform-origin: top center;
+		overflow: hidden;
+	}
+	.frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+	@media (max-width: 760px) {
+		body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+		nav { display: flex; gap: 6px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+		nav a { white-space: nowrap; }
+	}
+</style>
+</head>
+<body>
+<header><h1>Relevant Slider</h1><span>Showcase · version 3.12.1</span></header>
+<nav aria-label="Examples"></nav>
+<main>
+	<div class="bar">
+		<div><h2></h2><p></p></div>
+		<div class="screens" role="group" aria-label="Screen">
+			<button type="button" data-width="1280" data-height="800" aria-pressed="true">Desktop</button>
+			<button type="button" data-width="820" data-height="1180" aria-pressed="false">Tablet</button>
+			<button type="button" data-width="390" data-height="844" aria-pressed="false">Phone</button>
+		</div>
+	</div>
+	<div class="stage"><div class="frame"><iframe title="Example"></iframe></div></div>
+</main>
+<script>
+( function () {
+	'use strict';
+
+	var EXAMPLES = [{"name":"drift","title":"Drift","about":"Photos of different sizes drifting across, the far ones smaller, darker and slower."}];
+	var nav = document.querySelector( 'nav' );
+	var stage = document.querySelector( '.stage' );
+	var frame = document.querySelector( '.frame' );
+	var iframe = frame.querySelector( 'iframe' );
+	var buttons = [].slice.call( document.querySelectorAll( '.screens button' ) );
+	var screen = buttons[ 0 ];
+
+	// The screen's size, made smaller to fit the stage when it is larger.
+	function fit() {
+		var width = Number( screen.dataset.width );
+		var height = Number( screen.dataset.height );
+		var scale = Math.min( 1, stage.clientWidth / width, stage.clientHeight / height );
+		frame.style.width = width + 'px';
+		frame.style.height = height + 'px';
+		frame.style.transform = 'translateX(-50%) scale(' + scale + ')';
+	}
+
+	function show( name ) {
+		var example = EXAMPLES.filter( function ( one ) {
+			return one.name === name;
+		} )[ 0 ] || EXAMPLES[ 0 ];
+		document.querySelector( '.bar h2' ).textContent = example.title;
+		document.querySelector( '.bar p' ).textContent = example.about;
+		[].forEach.call( nav.children, function ( link ) {
+			if ( link.dataset.name === example.name ) {
+				link.setAttribute( 'aria-current', 'page' );
+			} else {
+				link.removeAttribute( 'aria-current' );
+			}
+		} );
+		iframe.src = example.name + '.html';
+	}
+
+	EXAMPLES.forEach( function ( example ) {
+		var link = document.createElement( 'a' );
+		link.href = '#' + example.name;
+		link.dataset.name = example.name;
+		link.textContent = example.title;
+		nav.appendChild( link );
+	} );
+	buttons.forEach( function ( button ) {
+		button.addEventListener( 'click', function () {
+			screen = button;
+			buttons.forEach( function ( one ) {
+				one.setAttribute( 'aria-pressed', String( one === button ) );
+			} );
+			fit();
+			// Opened anew, as a phone or tablet opens the page: not a desktop page made narrow.
+			iframe.src = iframe.src;
+		} );
+	} );
+	window.addEventListener( 'hashchange', function () {
+		show( location.hash.slice( 1 ) );
+	} );
+	window.addEventListener( 'resize', fit );
+	show( location.hash.slice( 1 ) );
+	fit();
+}() );
+</script>
+</body>
+</html>

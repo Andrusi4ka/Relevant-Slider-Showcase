@@ -1,0 +1,51 @@
+/* WP Swiper, the Drift effect: photos of different sizes drifting across the
+   block, the far ones smaller, darker and slower (drift.js). Loaded only
+   where Drift is shown, after frontend.css, whose rules for the photos
+   (.swiper-slide, .wp-swiper__media: corners, border, gradient, shadow, zoom
+   on hover, captions) apply here too.
+
+   The block (.wp-swiper-drift) has the Height and clips; the stage fills it.
+   Each photo stands at its stage's top left corner and is moved by drift.js
+   (its transform), which sizes it too and puts it on its layer (inline). */
+
+.wp-swiper .wp-swiper-drift {
+	position: relative;
+	overflow: hidden;
+	height: var(--wp-swiper-height, 500px);
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper .wp-swiper-drift {
+		height: var(--wp-swiper-height-tablet, var(--wp-swiper-height, 500px));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper .wp-swiper-drift {
+		height: var(--wp-swiper-height-mobile, var(--wp-swiper-height-tablet, var(--wp-swiper-height, 500px)));
+	}
+}
+
+/* Height "Auto" (drift.js sizes the outer block to its column) and a
+   background (the block it fills): all of it. */
+.wp-swiper.wp-swiper--fill .wp-swiper-drift,
+.wp-swiper.wp-swiper--background .wp-swiper-drift {
+	height: 100%;
+}
+
+.wp-swiper-drift__stage {
+	position: absolute;
+	inset: 0;
+}
+
+.wp-swiper .wp-swiper-drift .swiper-slide {
+	position: absolute;
+	top: 0;
+	left: 0;
+	aspect-ratio: auto;
+	will-change: transform;
+}
+
+.wp-swiper--lightbox .wp-swiper-drift .swiper-slide[data-wp-swiper-full] {
+	cursor: zoom-in;
+}
