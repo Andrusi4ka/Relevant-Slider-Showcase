@@ -87,8 +87,67 @@ foreach ( $rs_only as $rs_name ) {
 const RS_SHOWCASE_PHOTO = '_rs_showcase_photo';
 
 /**
- * The photos of tools/photos as attachments, in order: added to the media
- * library where missing or changed (its old copy then deleted).
+ * A file of tools/ as an attachment: added to the media library where
+ * missing or changed (its old copy then deleted).
+ *
+ * @param string $file The file's path.
+ * @return int
+ */
+function rs_showcase_attachment( $file ) {
+	static $sizes = false;
+	if ( ! $sizes ) {
+		// Only WordPress's own sizes, as on a site with no theme of its own.
+		$core = array( 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048' );
+		add_filter(
+			'intermediate_image_sizes_advanced',
+			function ( $sizes ) use ( $core ) {
+				return array_intersect_key( $sizes, array_flip( $core ) );
+			}
+		);
+		$sizes = true;
+	}
+
+	$mark  = basename( $file ) . ':' . md5_file( $file );
+	$found = get_posts(
+		array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'meta_key'       => RS_SHOWCASE_PHOTO, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_value'     => $mark, // phpcs:ignore WordPress.DB.SlowDBQuery
+		)
+	);
+	if ( $found ) {
+		return (int) $found[0];
+	}
+	// An older copy of the same file name: deleted.
+	global $wpdb;
+	$old = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM $wpdb->postmeta WHERE meta_key = %s AND meta_value LIKE %s", RS_SHOWCASE_PHOTO, $wpdb->esc_like( basename( $file ) . ':' ) . '%' ) );
+	foreach ( $old as $old_id ) {
+		wp_delete_attachment( (int) $old_id, true );
+	}
+	$tmp = wp_tempnam( basename( $file ) );
+	copy( $file, $tmp );
+	$id = media_handle_sideload(
+		array(
+			'name'     => basename( $file ),
+			'tmp_name' => $tmp,
+		),
+		0,
+		pathinfo( $file, PATHINFO_FILENAME )
+	);
+	if ( is_wp_error( $id ) ) {
+		exit( basename( $file ) . ': ' . $id->get_error_message() . "\n" );
+	}
+	update_post_meta( $id, RS_SHOWCASE_PHOTO, $mark );
+	echo 'Added to the media library: ', basename( $file ), "\n";
+	return (int) $id;
+}
+
+/**
+ * The photos of tools/photos as attachments, by name without the extension
+ * (img-0001), in the order of their names.
  *
  * @return int[]
  */
@@ -98,54 +157,9 @@ function rs_showcase_photos() {
 	if ( ! $files ) {
 		exit( "No photos in tools/photos.\n" );
 	}
-	// Only WordPress's own sizes, as on a site with no theme of its own.
-	$core = array( 'thumbnail', 'medium', 'medium_large', 'large', '1536x1536', '2048x2048' );
-	add_filter(
-		'intermediate_image_sizes_advanced',
-		function ( $sizes ) use ( $core ) {
-			return array_intersect_key( $sizes, array_flip( $core ) );
-		}
-	);
-
 	$ids = array();
 	foreach ( $files as $file ) {
-		$mark  = basename( $file ) . ':' . md5_file( $file );
-		$found = get_posts(
-			array(
-				'post_type'      => 'attachment',
-				'post_status'    => 'inherit',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'meta_key'       => RS_SHOWCASE_PHOTO, // phpcs:ignore WordPress.DB.SlowDBQuery
-				'meta_value'     => $mark, // phpcs:ignore WordPress.DB.SlowDBQuery
-			)
-		);
-		if ( $found ) {
-			$ids[] = (int) $found[0];
-			continue;
-		}
-		// An older copy of the same file name: deleted.
-		global $wpdb;
-		$old = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM $wpdb->postmeta WHERE meta_key = %s AND meta_value LIKE %s", RS_SHOWCASE_PHOTO, $wpdb->esc_like( basename( $file ) . ':' ) . '%' ) );
-		foreach ( $old as $old_id ) {
-			wp_delete_attachment( (int) $old_id, true );
-		}
-		$tmp = wp_tempnam( basename( $file ) );
-		copy( $file, $tmp );
-		$id = media_handle_sideload(
-			array(
-				'name'     => basename( $file ),
-				'tmp_name' => $tmp,
-			),
-			0,
-			pathinfo( $file, PATHINFO_FILENAME )
-		);
-		if ( is_wp_error( $id ) ) {
-			exit( basename( $file ) . ': ' . $id->get_error_message() . "\n" );
-		}
-		update_post_meta( $id, RS_SHOWCASE_PHOTO, $mark );
-		echo 'Photo added: ', basename( $file ), "\n";
-		$ids[] = (int) $id;
+		$ids[ pathinfo( $file, PATHINFO_FILENAME ) ] = rs_showcase_attachment( $file );
 	}
 	return $ids;
 }
@@ -161,43 +175,99 @@ function rs_showcase_relative( $html ) {
 }
 
 /**
- * The page of one example.
+ * The slides of a block: its photos (names of tools/photos, each a name or
+ * array( name, 'caption' => …, 'description' => … ), or how many of all
+ * from the first), all the photos when it names none.
+ *
+ * @param array $block  A block of effects.php.
+ * @param int[] $photos rs_showcase_photos().
+ * @return array
+ */
+function rs_showcase_slides( $block, $photos ) {
+	$list = isset( $block['photos'] ) ? $block['photos'] : array_keys( $photos );
+	if ( is_int( $list ) ) {
+		$list = array_slice( array_keys( $photos ), 0, $list );
+	}
+	$slides = array();
+	foreach ( $list as $item ) {
+		$item = (array) $item;
+		$name = $item[0];
+		if ( ! isset( $photos[ $name ] ) ) {
+			exit( "No photo \"$name\" in tools/photos.\n" );
+		}
+		// All the keys a saved slide has (WP_Swiper_Admin::posted_slides()).
+		$slides[] = array_merge(
+			array(
+				'id'                 => $photos[ $name ],
+				'caption'            => '',
+				'description'        => '',
+				'caption_size'       => '',
+				'description_size'   => '',
+				'caption_weight'     => '',
+				'description_weight' => '',
+				'caption_color'      => '',
+				'description_color'  => '',
+				'link'               => '',
+				'new_tab'            => false,
+				'poster'             => 0,
+				'position'           => '',
+			),
+			array_diff_key( $item, array( 0 => true ) )
+		);
+	}
+	return $slides;
+}
+
+/**
+ * A block's settings over the example's and the plugin's defaults; a value
+ * "{media:<file>}" is that file of tools/media as an attachment.
  *
  * @param array $example An example of effects.php.
- * @param int[] $photos  Attachment IDs.
+ * @param array $block   One of its blocks.
+ * @return array
+ */
+function rs_showcase_settings( $example, $block ) {
+	$settings = array_merge( isset( $example['base'] ) ? $example['base'] : array(), isset( $block['settings'] ) ? $block['settings'] : array() );
+	foreach ( $settings as $key => $value ) {
+		if ( is_string( $value ) && preg_match( '/^\{media:([^}]+)\}$/', $value, $match ) ) {
+			$file = __DIR__ . '/media/' . $match[1];
+			if ( ! file_exists( $file ) ) {
+				exit( "No file tools/media/{$match[1]}.\n" );
+			}
+			$settings[ $key ] = (string) rs_showcase_attachment( $file );
+		}
+	}
+	return wp_parse_args( WP_Swiper_Settings::sanitize( $settings ), WP_Swiper_Settings::defaults() );
+}
+
+/**
+ * The page of one example: its slider, or its blocks one under another,
+ * each with a title and a line about it.
+ *
+ * @param array $example An example of effects.php.
+ * @param int[] $photos  rs_showcase_photos().
  * @return string
  */
 function rs_showcase_page( $example, $photos ) {
 	// Each page with its own files only.
 	$GLOBALS['wp_scripts'] = null;
 	$GLOBALS['wp_styles']  = null;
-
-	if ( ! empty( $example['photos'] ) ) {
-		$photos = array_slice( $photos, 0, (int) $example['photos'] );
-	}
-	$slides = array();
-	foreach ( $photos as $id ) {
-		// All the keys a saved slide has (WP_Swiper_Admin::posted_slides()).
-		$slides[] = array(
-			'id'                 => $id,
-			'caption'            => '',
-			'description'        => '',
-			'caption_size'       => '',
-			'description_size'   => '',
-			'caption_weight'     => '',
-			'description_weight' => '',
-			'caption_color'      => '',
-			'description_color'  => '',
-			'link'               => '',
-			'new_tab'            => false,
-			'poster'             => 0,
-			'position'           => '',
-		);
-	}
-	$settings = wp_parse_args( WP_Swiper_Settings::sanitize( $example['settings'] ), WP_Swiper_Settings::defaults() );
-
 	WP_Swiper_Render::register_assets();
-	$markup = WP_Swiper_Render::render_slider( 0, $slides, $settings );
+
+	$blocks = isset( $example['blocks'] ) ? $example['blocks'] : array( $example );
+	$markup = '';
+	foreach ( array_values( $blocks ) as $index => $block ) {
+		// Each slider its own ID, as on a page with several.
+		$slider = WP_Swiper_Render::render_slider( $index + 1, rs_showcase_slides( $block, $photos ), rs_showcase_settings( $example, $block ) );
+		if ( isset( $example['blocks'] ) ) {
+			$markup .= '<section class="rs-block"' . ( empty( $block['id'] ) ? '' : ' id="' . esc_attr( $block['id'] ) . '"' ) . '>'
+				. '<h3>' . esc_html( $block['title'] ) . '</h3>'
+				. ( empty( $block['about'] ) ? '' : '<p class="rs-block__about">' . esc_html( $block['about'] ) . '</p>' )
+				. $slider . '</section>';
+		} else {
+			$markup .= $slider;
+		}
+	}
 
 	// WordPress's emoji styles: not the slider's.
 	remove_action( 'wp_print_styles', 'print_emoji_styles' );
@@ -210,9 +280,19 @@ function rs_showcase_page( $example, $photos ) {
 	wp_print_scripts();
 	$scripts = ob_get_clean();
 
+	// One slider: on its own, in the middle of a tablet's or phone's screen.
+	// Blocks: one under another, as the showcase's text.
+	$css = isset( $example['blocks'] )
+		? 'html,body{margin:0;background:transparent;overflow-x:clip}body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2421}'
+			. 'main{box-sizing:border-box;display:flex;flex-direction:column;gap:64px;padding:6px 0 56px}'
+			. '.rs-block h3{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}.rs-block__about{margin:4px 0 20px;color:#5f6661}'
+			. '@media (max-width:1024px){main{gap:48px;padding:20px 16px 40px}}'
+		: 'html,body{margin:0;background:transparent;overflow-x:clip}main{box-sizing:border-box;display:flex;flex-direction:column;min-height:100vh}'
+			. '@media (max-width:1024px){main{justify-content:center;padding:16px}}';
+
 	$page = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
 		. '<title>' . esc_html( $example['title'] ) . '</title>' . $styles
-		. '<style>html,body{margin:0;background:transparent}main{box-sizing:border-box;display:flex;flex-direction:column;min-height:100vh}@media (max-width:1024px){main{justify-content:center;padding:16px}}</style>'
+		. '<style>' . $css . '</style>'
 		. '</head><body><main>' . $markup . '</main>' . $scripts . '</body></html>' . "\n";
 	return rs_showcase_relative( $page );
 }
@@ -277,6 +357,16 @@ foreach ( $rs_examples as $rs_example ) {
 		);
 	}
 }
+// In the order of the plugin's Effect setting.
+$rs_order = array_keys( WP_Swiper_Settings::fields()['effect']['choices'] );
+usort(
+	$rs_menu,
+	function ( $a, $b ) use ( $rs_order ) {
+		$at = array_search( $a['name'], $rs_order, true );
+		$bt = array_search( $b['name'], $rs_order, true );
+		return ( false === $at ? PHP_INT_MAX : $at ) <=> ( false === $bt ? PHP_INT_MAX : $bt );
+	}
+);
 $rs_index = file_get_contents( $rs_root . '/index.html' );
 $rs_index = preg_replace( '/var EXAMPLES = .*;\n/', 'var EXAMPLES = ' . str_replace( '$', '\$', wp_json_encode( $rs_menu, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . ";\n", $rs_index, 1 );
 $rs_index = preg_replace( '/<span class="version">[^<]*/', '<span class="version">Version ' . WP_SWIPER_VERSION, $rs_index, 1 );
