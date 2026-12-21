@@ -258,7 +258,16 @@ function rs_showcase_page( $example, $photos ) {
 	$markup = '';
 	foreach ( array_values( $blocks ) as $index => $block ) {
 		// Each slider its own ID, as on a page with several.
-		$slider = WP_Swiper_Render::render_slider( $index + 1, rs_showcase_slides( $block, $photos ), rs_showcase_settings( $example, $block ) );
+		$settings = rs_showcase_settings( $example, $block );
+		$slider   = WP_Swiper_Render::render_slider( $index + 1, rs_showcase_slides( $block, $photos ), $settings );
+		// Use as background: the slider behind a section's own heading and text,
+		// in the block its Background class names (as a page builder's row).
+		if ( ! empty( $block['section'] ) ) {
+			$slider = '<div class="rs-section ' . esc_attr( $settings['background_class'] ) . '"><div class="rs-section__content">'
+				. '<h2>' . esc_html( $block['section']['heading'] ) . '</h2><p>' . esc_html( $block['section']['text'] ) . '</p>'
+				. ( empty( $block['section']['button'] ) ? '' : '<a class="rs-section__button" href="#">' . esc_html( $block['section']['button'] ) . '</a>' )
+				. '</div>' . $slider . '</div>';
+		}
 		if ( isset( $example['blocks'] ) ) {
 			$markup .= '<section class="rs-block"' . ( empty( $block['id'] ) ? '' : ' id="' . esc_attr( $block['id'] ) . '"' ) . '>'
 				. '<h3>' . esc_html( $block['title'] ) . '</h3>'
@@ -286,7 +295,11 @@ function rs_showcase_page( $example, $photos ) {
 		? 'html,body{margin:0;background:transparent;overflow-x:clip}body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2421}'
 			. 'main{box-sizing:border-box;display:flex;flex-direction:column;gap:64px;padding:6px 0 56px}'
 			. '.rs-block h3{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}.rs-block__about{margin:4px 0 20px;color:#5f6661}'
+			. '.rs-section{position:relative;display:flex;align-items:center;min-height:480px;padding:48px 56px;box-sizing:border-box;border-radius:14px;overflow:hidden;color:#fff}'
+			. '.rs-section__content{position:relative;z-index:1;max-width:560px}.rs-section h2{margin:0 0 12px;font-size:38px;line-height:1.1;letter-spacing:-.02em}.rs-section p{margin:0 0 24px;font-size:17px;line-height:1.55}'
+			. '.rs-section__button{display:inline-block;padding:12px 22px;border-radius:999px;background:#fff;color:#183e29;font-weight:600;text-decoration:none}'
 			. '@media (max-width:1024px){main{gap:48px;padding:20px 16px 40px}}'
+			. '@media (max-width:767px){.rs-section{min-height:420px;padding:32px 24px}.rs-section h2{font-size:28px}.rs-section p{font-size:15px}}'
 		: 'html,body{margin:0;background:transparent;overflow-x:clip}main{box-sizing:border-box;display:flex;flex-direction:column;min-height:100vh}'
 			. '@media (max-width:1024px){main{justify-content:center;padding:16px}}';
 
