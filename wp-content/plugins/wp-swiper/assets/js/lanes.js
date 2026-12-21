@@ -59,7 +59,10 @@
 			if ( Number( config.ratio ) > 0 ) {
 				return Number( config.ratio );
 			}
-			return shared.ownRatio( slide );
+			// render_slide()'s style="--wp-swiper-img-ratio:1.5;…" (read as text:
+			// the <template>'s nodes are not on the page).
+			var own = /--wp-swiper-img-ratio:\s*([\d.]+)/.exec( slide.getAttribute( 'style' ) || '' );
+			return own && Number( own[ 1 ] ) > 0 ? Number( own[ 1 ] ) : 1;
 		}
 
 		// A photo's length along a lane `thick` px across it.
@@ -175,6 +178,20 @@
 			return { animation: animation, duration: duration };
 		}
 
+		// Height "Auto" on the device in view: the block fills its column (as a slider does).
+		function fitHeight() {
+			if ( ! config.fill ) {
+				return;
+			}
+			var on = shared.fills( config );
+			root.classList.toggle( 'wp-swiper--fill', on );
+			if ( on ) {
+				shared.fillHeight( root, true, 0 );
+			} else {
+				root.style.height = '';
+			}
+		}
+
 		/*
 		 * The lanes for the block's size and the device in view: as many as set
 		 * share the block across (rows its height, columns its width), each as
@@ -183,7 +200,7 @@
 		 * empty), with as many more lanes on each side as that takes.
 		 */
 		function layout( force ) {
-			shared.fitStream( root, config );
+			fitHeight();
 			var width = el.clientWidth;
 			var height = el.clientHeight;
 			if ( ! width || ! height ) {
@@ -301,9 +318,31 @@
 		// Lightbox: a click on a photo opens it, the others in slide order beside
 		// it (each once, whatever copy was clicked); the lanes wait meanwhile.
 		if ( config.lightbox ) {
-			shared.streamLightbox( el, slides, config.lightbox, function ( open ) {
-				viewing = open;
+			el.addEventListener( 'click', function ( e ) {
+				var slide = e.target.closest( '.swiper-slide' );
+				if ( ! slide || ! el.contains( slide ) || e.defaultPrevented || e.target.closest( '.wp-swiper__link' ) || ! slide.matches( shared.LIGHTBOX_SHOWN ) ) {
+					return;
+				}
+				e.preventDefault();
+				var real = Number( slide.getAttribute( 'data-wp-swiper-index' ) );
+				var items = [];
+				var start = 0;
+				slides.forEach( function ( node ) {
+					if ( ! node.matches( shared.LIGHTBOX_SHOWN ) ) {
+						return;
+					}
+					var index = Number( node.getAttribute( 'data-wp-swiper-index' ) );
+					if ( index === real ) {
+						start = items.length;
+					}
+					items.push( shared.lightboxItem( node, index, '' ) );
+				} );
+				viewing = true;
 				sync();
+				shared.openLightbox( items, start, function () {
+					viewing = false;
+					sync();
+				}, { radius: config.lightbox.radius, thumbRadius: false, thumbs: false } );
 			} );
 		}
 

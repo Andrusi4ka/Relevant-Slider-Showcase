@@ -55,6 +55,92 @@
 		};
 	}
 
+	/*
+	 * Drift's own helpers below, not shared with Lanes (lanes.js has its own):
+	 * a change for one effect leaves the other as it is.
+	 */
+
+	/**
+	 * A pooled photo's own width / height: render_slide()'s
+	 * style="--wp-swiper-img-ratio:1.5;…" (read as text: the <template>'s
+	 * nodes are not on the page); 1 without it.
+	 *
+	 * @param {Element} slide A .swiper-slide of the pool.
+	 * @return {number}
+	 */
+	function ownRatio( slide ) {
+		var own = /--wp-swiper-img-ratio:\s*([\d.]+)/.exec( slide.getAttribute( 'style' ) || '' );
+		return own && Number( own[ 1 ] ) > 0 ? Number( own[ 1 ] ) : 1;
+	}
+
+	/**
+	 * Height "Auto" on the device in view: the block fills its column (as a
+	 * slider does); otherwise its own Height.
+	 *
+	 * @param {Element} root   The .wp-swiper block.
+	 * @param {Object}  config Drift's config (its fill).
+	 */
+	function fitHeight( root, config ) {
+		if ( ! config.fill ) {
+			return;
+		}
+		var on = shared.fills( config );
+		root.classList.toggle( 'wp-swiper--fill', on );
+		if ( on ) {
+			shared.fillHeight( root, true, 0 );
+		} else {
+			root.style.height = '';
+		}
+	}
+
+	/**
+	 * The pool's photos for the lightbox, in slide order (each once), and
+	 * where the clicked one is among them.
+	 *
+	 * @param {Element[]} slides The pool's photos.
+	 * @param {number}    real   The clicked photo's slide index.
+	 * @return {Object} { items, start }
+	 */
+	function lightboxItems( slides, real ) {
+		var items = [];
+		var start = 0;
+		slides.forEach( function ( node ) {
+			if ( ! node.matches( shared.LIGHTBOX_SHOWN ) ) {
+				return;
+			}
+			var index = Number( node.getAttribute( 'data-wp-swiper-index' ) );
+			if ( index === real ) {
+				start = items.length;
+			}
+			items.push( shared.lightboxItem( node, index, '' ) );
+		} );
+		return { items: items, start: start };
+	}
+
+	/**
+	 * The lightbox: a click on a photo opens it, the pool's photos beside it
+	 * (whatever copy was clicked); `wait` is told when it opens and closes.
+	 *
+	 * @param {Element}   el     The .wp-swiper-drift block.
+	 * @param {Element[]} slides The pool's photos.
+	 * @param {Object}    config { radius } of the lightbox.
+	 * @param {Function}  wait   Called with true when it opens, false when it closes.
+	 */
+	function lightbox( el, slides, config, wait ) {
+		el.addEventListener( 'click', function ( e ) {
+			var slide = e.target.closest( '.swiper-slide' );
+			if ( ! slide || ! el.contains( slide ) || e.defaultPrevented || e.target.closest( '.wp-swiper__link' ) || ! slide.matches( shared.LIGHTBOX_SHOWN ) ) {
+				return;
+			}
+			e.preventDefault();
+			var list = lightboxItems( slides, Number( slide.getAttribute( 'data-wp-swiper-index' ) ) );
+			wait( true );
+			shared.openLightbox( list.items, list.start, function () {
+				wait( false );
+			}, { radius: config.radius, thumbRadius: false, thumbs: false } );
+		} );
+	}
+
 	/**
 	 * @param {Element} el     The .wp-swiper-drift block.
 	 * @param {Object}  config { count, size (per device), speed, reverse,
@@ -111,7 +197,7 @@
 		}
 
 		function ratioOf( slide ) {
-			return Number( config.ratio ) > 0 ? Number( config.ratio ) : shared.ownRatio( slide );
+			return Number( config.ratio ) > 0 ? Number( config.ratio ) : ownRatio( slide );
 		}
 
 		// A photo's scale from its nearness (0 far .. 1 near): 1 in the middle.
@@ -191,7 +277,7 @@
 		 * new layout keeps where each one was along it.
 		 */
 		function layout( force ) {
-			shared.fitStream( root, config );
+			fitHeight( root, config );
 			var width = el.clientWidth;
 			var height = el.clientHeight;
 			if ( ! width || ! height ) {
@@ -315,7 +401,7 @@
 		}
 		// Lightbox: the photos wait while it is open.
 		if ( config.lightbox ) {
-			shared.streamLightbox( el, slides, config.lightbox, function ( open ) {
+			lightbox( el, slides, config.lightbox, function ( open ) {
 				viewing = open;
 				sync();
 			} );

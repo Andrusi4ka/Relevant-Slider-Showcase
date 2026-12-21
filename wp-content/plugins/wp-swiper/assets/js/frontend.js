@@ -855,83 +855,6 @@
 	}
 
 	/* ------------------------------------------------------------------ *
-	 * Photo streams (Lanes: lanes.js, Drift: drift.js)
-	 *
-	 * Not sliders: their photos wait in a <template> (the pool), and copies
-	 * of them are put on the stage as they are needed. What both need of
-	 * those photos is here.
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * A pooled photo's own width / height: render_slide()'s
-	 * style="--wp-swiper-img-ratio:1.5;…" (read as text: the <template>'s
-	 * nodes are not on the page); 1 without it.
-	 *
-	 * @param {Element} slide A .swiper-slide of the pool.
-	 * @return {number}
-	 */
-	function ownRatio( slide ) {
-		var own = /--wp-swiper-img-ratio:\s*([\d.]+)/.exec( slide.getAttribute( 'style' ) || '' );
-		return own && Number( own[ 1 ] ) > 0 ? Number( own[ 1 ] ) : 1;
-	}
-
-	/**
-	 * Height "Auto" on the device in view: the block fills its column (as a
-	 * slider does); otherwise its own Height.
-	 *
-	 * @param {Element} root   The .wp-swiper block.
-	 * @param {Object}  config The stream's config (its fill).
-	 */
-	function fitStream( root, config ) {
-		if ( ! config.fill ) {
-			return;
-		}
-		var on = fills( config );
-		root.classList.toggle( 'wp-swiper--fill', on );
-		if ( on ) {
-			fillHeight( root, true, 0 );
-		} else {
-			root.style.height = '';
-		}
-	}
-
-	/**
-	 * The lightbox for a stream: a click on a photo opens it, the pool's
-	 * photos in slide order beside it (each once, whatever copy was clicked).
-	 *
-	 * @param {Element}   el     The stream's block (its photos inside).
-	 * @param {Element[]} slides The pool's photos.
-	 * @param {Object}    config { radius } of the lightbox.
-	 * @param {Function}  wait   Called with true when it opens, false when it closes.
-	 */
-	function streamLightbox( el, slides, config, wait ) {
-		el.addEventListener( 'click', function ( e ) {
-			var slide = e.target.closest( '.swiper-slide' );
-			if ( ! slide || ! el.contains( slide ) || e.defaultPrevented || e.target.closest( '.wp-swiper__link' ) || ! slide.matches( LIGHTBOX_SHOWN ) ) {
-				return;
-			}
-			e.preventDefault();
-			var real = Number( slide.getAttribute( 'data-wp-swiper-index' ) );
-			var items = [];
-			var start = 0;
-			slides.forEach( function ( node ) {
-				if ( ! node.matches( LIGHTBOX_SHOWN ) ) {
-					return;
-				}
-				var index = Number( node.getAttribute( 'data-wp-swiper-index' ) );
-				if ( index === real ) {
-					start = items.length;
-				}
-				items.push( lightboxItem( node, index, '' ) );
-			} );
-			wait( true );
-			openLightbox( items, start, function () {
-				wait( false );
-			}, { radius: config.radius, thumbRadius: false, thumbs: false } );
-		} );
-	}
-
-	/* ------------------------------------------------------------------ *
 	 * Background ("Use as background")
 	 *
 	 * The slider fills the nearest block around it with the class it was
@@ -1042,9 +965,6 @@
 		fills: fills,
 		fillHeight: fillHeight,
 		watchNeighbours: watchNeighbours,
-		ownRatio: ownRatio,
-		fitStream: fitStream,
-		streamLightbox: streamLightbox,
 		background: background,
 		stripOptions: stripOptions,
 		stripShow: stripShow,
