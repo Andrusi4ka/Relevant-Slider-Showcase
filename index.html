@@ -3,111 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Relevant Slider — Showcase</title>
+<title>Relevant Slider Effects</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 	:root {
-		--ink: #1d1d1f;
-		--muted: #6b6b70;
-		--line: #e3e3e0;
-		--paper: #fbfbfa;
-		--accent: #2f5bd3;
+		--ink: #1f2421;
+		--muted: #5f6661;
+		--line: #e7e9e6;
+		--page: #fafaf9;
+		--panel: #f3f4f2;
+		--hover: #e9ece8;
+		--active: #d8eedd;
+		--accent: #183e29;
 	}
 	* { box-sizing: border-box; }
-	html, body { margin: 0; height: 100%; }
+	html, body { margin: 0; min-height: 100%; }
 	body {
-		display: grid;
-		grid-template-columns: 240px 1fr;
-		grid-template-rows: auto 1fr;
-		font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-		color: var(--ink);
-		background: var(--paper);
-	}
-	header {
-		grid-column: 1 / -1;
 		display: flex;
-		align-items: baseline;
-		gap: 12px;
-		padding: 18px 24px;
+		flex-direction: column;
+		min-height: 100vh;
+		font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+		color: var(--ink);
+		background: var(--page);
+	}
+
+	header {
+		display: flex;
+		align-items: center;
+		gap: 18px;
+		margin: 0 18px;
+		padding: 22px 0 20px;
 		border-bottom: 1px solid var(--line);
 	}
-	header h1 { margin: 0; font-size: 18px; font-weight: 650; }
-	header span { color: var(--muted); font-size: 13px; }
-	nav { padding: 16px 12px; border-right: 1px solid var(--line); overflow: auto; }
+	header img { display: block; width: 50px; height: 50px; border-radius: 12px; }
+	header h1 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; }
+	header .version { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+	.layout {
+		flex: 1;
+		display: grid;
+		grid-template-columns: 333px minmax(0, 1fr);
+		gap: 34px;
+		padding: 28px 18px 36px;
+	}
+
+	nav {
+		align-self: start;
+		position: sticky;
+		top: 24px;
+		padding: 18px 12px 16px;
+		border: 1px solid var(--line);
+		border-radius: 16px;
+		background: var(--panel);
+	}
+	nav h2 { margin: 0 0 14px 14px; font-size: 19px; font-weight: 600; }
+	nav ul { margin: 0; padding: 0; list-style: none; }
 	nav a {
-		display: block;
-		padding: 8px 12px;
-		border-radius: 8px;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin-bottom: 4px;
+		padding: 9px 14px;
+		border-radius: 10px;
 		color: inherit;
 		text-decoration: none;
 	}
-	nav a:hover { background: #efefec; }
-	nav a[aria-current="page"] { background: var(--ink); color: #fff; }
-	main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px 24px; gap: 14px; }
-	.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-	.bar h2 { margin: 0; font-size: 22px; }
-	.bar p { margin: 2px 0 0; color: var(--muted); }
+	nav a:hover { background: var(--hover); }
+	nav a[aria-current="page"] { background: var(--active); }
+	nav a:focus-visible, .screens button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	nav svg { flex: none; width: 22px; height: 22px; }
+
+	main { display: flex; flex-direction: column; min-width: 0; gap: 22px; }
+	.bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px; }
+	.bar h2 { margin: 0; font-size: 25px; font-weight: 650; letter-spacing: -0.01em; }
+	.bar p { margin: 6px 0 0; color: var(--muted); }
+
 	.screens { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 	.screens button {
-		padding: 6px 14px;
+		padding: 5px 13px;
 		border: 0;
 		border-radius: 7px;
 		background: none;
 		font: inherit;
+		font-size: 13px;
 		color: var(--muted);
 		cursor: pointer;
 	}
-	.screens button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-	.stage { position: relative; flex: 1; min-height: 360px; overflow: hidden; }
-	.frame {
-		position: absolute;
-		top: 0;
-		left: 50%;
-		border: 1px solid var(--line);
-		border-radius: 14px;
-		background: #fff;
-		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-		transform-origin: top center;
-		overflow: hidden;
-	}
-	.frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-	@media (max-width: 760px) {
-		body { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
-		nav { display: flex; gap: 6px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
-		nav a { white-space: nowrap; }
+	.screens button[aria-pressed="true"] { background: var(--active); color: var(--ink); }
+
+	/* The example's page: on desktop as a part of this page, on tablet and phone in a screen. */
+	.stage { position: relative; flex: 1; min-height: 420px; overflow: hidden; }
+	.frame { position: absolute; top: 0; left: 50%; transform-origin: top center; overflow: hidden; }
+	.frame--device { border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 12px 32px rgba(24, 62, 41, 0.1); }
+	.frame iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+
+	@media (max-width: 820px) {
+		header { margin: 0 18px; padding: 16px 0 14px; gap: 14px; }
+		header img { width: 40px; height: 40px; border-radius: 10px; }
+		header h1 { font-size: 19px; }
+		header .version { display: none; }
+		.layout { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: 16px 18px 24px; }
+		.screens { display: none; }
+		.stage { flex: none; height: 75vh; min-height: 360px; }
+		nav { position: static; padding: 6px; }
+		nav h2 { display: none; }
+		nav ul { display: flex; gap: 4px; overflow-x: auto; }
+		nav a { gap: 8px; margin: 0; padding: 7px 12px; white-space: nowrap; }
+		nav svg { width: 18px; height: 18px; }
+		.bar h2 { font-size: 21px; }
 	}
 </style>
 </head>
 <body>
-<header><h1>Relevant Slider</h1><span>Showcase · version 3.12.1</span></header>
-<nav aria-label="Examples"></nav>
-<main>
-	<div class="bar">
-		<div><h2></h2><p></p></div>
-		<div class="screens" role="group" aria-label="Screen">
-			<button type="button" data-width="1280" data-height="800" aria-pressed="true">Desktop</button>
-			<button type="button" data-width="820" data-height="1180" aria-pressed="false">Tablet</button>
-			<button type="button" data-width="390" data-height="844" aria-pressed="false">Phone</button>
+<header>
+	<img src="icon.svg" alt="">
+	<h1>Relevant Slider Effects</h1>
+	<span class="version">Version 3.12.1</span>
+</header>
+<div class="layout">
+	<nav aria-label="Effects">
+		<h2>Effects</h2>
+		<ul></ul>
+	</nav>
+	<main>
+		<div class="bar">
+			<div><h2></h2><p></p></div>
+			<div class="screens" role="group" aria-label="Screen">
+				<button type="button" data-screen="desktop" aria-pressed="true">Desktop</button>
+				<button type="button" data-screen="tablet" data-width="820" data-height="1180" aria-pressed="false">Tablet</button>
+				<button type="button" data-screen="phone" data-width="390" data-height="844" aria-pressed="false">Phone</button>
+			</div>
 		</div>
-	</div>
-	<div class="stage"><div class="frame"><iframe title="Example"></iframe></div></div>
-</main>
+		<div class="stage"><div class="frame"><iframe title="Example"></iframe></div></div>
+	</main>
+</div>
 <script>
 ( function () {
 	'use strict';
 
 	var EXAMPLES = [{"name":"drift","title":"Drift","about":"Photos of different sizes drifting across, the far ones smaller, darker and slower."}];
-	var nav = document.querySelector( 'nav' );
+
+	// The menu's icons, by effect (24 × 24, drawn with a line).
+	var ICONS = {
+		slide: '<path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/>',
+		fade: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/>',
+		cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+		coverflow: '<rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M5 7.5v9M2.5 9v6M19 7.5v9M21.5 9v6"/>',
+		flip: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/>',
+		cards: '<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/>',
+		creative: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+		thumbs: '<rect x="3" y="4" width="18" height="11" rx="1.5"/><rect x="3" y="18" width="4.5" height="2.5" rx=".5"/><rect x="9.75" y="18" width="4.5" height="2.5" rx=".5"/><rect x="16.5" y="18" width="4.5" height="2.5" rx=".5"/>',
+		lanes: '<path d="M3 6h11M18 6h3M3 12h4M11 12h10M3 18h13M20 18h1"/>',
+		drift: '<path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
+		collage: '<rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/>',
+		art: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.6-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+		'text-mask': '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'
+	};
+	var ICON_DEFAULT = '<rect x="3" y="5" width="18" height="14" rx="2"/>';
+
+	var list = document.querySelector( 'nav ul' );
 	var stage = document.querySelector( '.stage' );
 	var frame = document.querySelector( '.frame' );
 	var iframe = frame.querySelector( 'iframe' );
 	var buttons = [].slice.call( document.querySelectorAll( '.screens button' ) );
 	var screen = buttons[ 0 ];
 
-	// The screen's size, made smaller to fit the stage when it is larger.
+	// The plugin's desktop starts above 1024 px: a narrower stage shows the
+	// desktop page made smaller. Tablet and phone: their screen, made
+	// smaller to fit the stage when it is larger.
+	var DESKTOP = 1100;
+	// A screen this narrow (the switch hidden, CSS): the page as it is, in its own size.
+	var narrow = window.matchMedia( '(max-width: 820px)' );
+
 	function fit() {
-		var width = Number( screen.dataset.width );
-		var height = Number( screen.dataset.height );
-		var scale = Math.min( 1, stage.clientWidth / width, stage.clientHeight / height );
+		if ( narrow.matches ) {
+			frame.classList.remove( 'frame--device' );
+			frame.style.width = stage.clientWidth + 'px';
+			frame.style.height = stage.clientHeight + 'px';
+			frame.style.transform = 'translateX(-50%)';
+			return;
+		}
+		var device = 'desktop' !== screen.dataset.screen;
+		var width = device ? Number( screen.dataset.width ) : Math.max( DESKTOP, stage.clientWidth );
+		var scale = Math.min( 1, stage.clientWidth / width );
+		var height = device ? Number( screen.dataset.height ) : stage.clientHeight / scale;
+		if ( device ) {
+			scale = Math.min( scale, stage.clientHeight / height );
+		}
+		frame.classList.toggle( 'frame--device', device );
 		frame.style.width = width + 'px';
 		frame.style.height = height + 'px';
 		frame.style.transform = 'translateX(-50%) scale(' + scale + ')';
@@ -117,9 +200,10 @@
 		var example = EXAMPLES.filter( function ( one ) {
 			return one.name === name;
 		} )[ 0 ] || EXAMPLES[ 0 ];
-		document.querySelector( '.bar h2' ).textContent = example.title;
+		document.querySelector( '.bar h2' ).textContent = example.title + ' Effect';
 		document.querySelector( '.bar p' ).textContent = example.about;
-		[].forEach.call( nav.children, function ( link ) {
+		document.title = example.title + ' Effect · Relevant Slider';
+		[].forEach.call( list.querySelectorAll( 'a' ), function ( link ) {
 			if ( link.dataset.name === example.name ) {
 				link.setAttribute( 'aria-current', 'page' );
 			} else {
@@ -130,11 +214,14 @@
 	}
 
 	EXAMPLES.forEach( function ( example ) {
+		var item = document.createElement( 'li' );
 		var link = document.createElement( 'a' );
 		link.href = '#' + example.name;
 		link.dataset.name = example.name;
-		link.textContent = example.title;
-		nav.appendChild( link );
+		link.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ( ICONS[ example.name ] || ICON_DEFAULT ) + '</svg>';
+		link.appendChild( document.createTextNode( example.title ) );
+		item.appendChild( link );
+		list.appendChild( item );
 	} );
 	buttons.forEach( function ( button ) {
 		button.addEventListener( 'click', function () {
