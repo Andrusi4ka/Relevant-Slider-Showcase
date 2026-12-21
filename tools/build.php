@@ -260,6 +260,11 @@ function rs_showcase_page( $example, $photos ) {
 		// Each slider its own ID, as on a page with several.
 		$settings = rs_showcase_settings( $example, $block );
 		$slider   = WP_Swiper_Render::render_slider( $index + 1, rs_showcase_slides( $block, $photos ), $settings );
+		// width: the slider in a narrower column in the middle (the block's, else the example's).
+		$width = isset( $block['width'] ) ? $block['width'] : ( isset( $example['width'] ) ? $example['width'] : 0 );
+		if ( $width ) {
+			$slider = '<div class="rs-column" style="max-width:' . (int) $width . 'px">' . $slider . '</div>';
+		}
 		// Use as background: the slider behind a section's own heading and text,
 		// in the block its Background class names (as a page builder's row).
 		if ( ! empty( $block['section'] ) ) {
@@ -295,6 +300,7 @@ function rs_showcase_page( $example, $photos ) {
 		? 'html,body{margin:0;background:transparent;overflow-x:clip}body{font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2421}'
 			. 'main{box-sizing:border-box;display:flex;flex-direction:column;gap:64px;padding:6px 0 56px}'
 			. '.rs-block h3{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em}.rs-block__about{margin:4px 0 20px;color:#5f6661}'
+			. '.rs-column{width:100%;margin:0 auto}'
 			. '.rs-section{position:relative;display:flex;align-items:center;min-height:480px;padding:48px 56px;box-sizing:border-box;border-radius:14px;overflow:hidden;color:#fff}'
 			. '.rs-section__content{position:relative;z-index:1;max-width:560px}.rs-section h2{margin:0 0 12px;font-size:38px;line-height:1.1;letter-spacing:-.02em}.rs-section p{margin:0 0 24px;font-size:17px;line-height:1.55}'
 			. '.rs-section__button{display:inline-block;padding:12px 22px;border-radius:999px;background:#fff;color:#183e29;font-weight:600;text-decoration:none}'
@@ -302,6 +308,11 @@ function rs_showcase_page( $example, $photos ) {
 			. '@media (max-width:767px){.rs-section{min-height:420px;padding:32px 24px}.rs-section h2{font-size:28px}.rs-section p{font-size:15px}}'
 		: 'html,body{margin:0;background:transparent;overflow-x:clip}main{box-sizing:border-box;display:flex;flex-direction:column;min-height:100vh}'
 			. '@media (max-width:1024px){main{justify-content:center;padding:16px}}';
+
+	// The example's own CSS (effects.php 'css'): room a 3D effect needs, say.
+	if ( ! empty( $example['css'] ) ) {
+		$css .= $example['css'];
+	}
 
 	$page = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
 		. '<title>' . esc_html( $example['title'] ) . '</title>' . $styles
