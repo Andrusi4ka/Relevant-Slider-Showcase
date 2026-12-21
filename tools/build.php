@@ -332,7 +332,7 @@ function rs_showcase_files( $text, $base = '' ) {
 	$files = array();
 	$text  = str_replace( '\/', '/', $text );
 	if ( '' === $base ) {
-		preg_match_all( '#wp-content/[^"\'\s?)<>,]+#', $text, $found );
+		preg_match_all( '#wp-content/[^"\'\s?)<>,&]+#', $text, $found );
 		$files = $found[0];
 	} else {
 		preg_match_all( '#url\(\s*["\']?(?!data:|https?:|//|\#)([^"\')?\#]+)#', $text, $found );

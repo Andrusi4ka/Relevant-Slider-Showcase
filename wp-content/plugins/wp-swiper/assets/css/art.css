@@ -1,0 +1,577 @@
+/* WP Swiper, the Art effect (class-wp-swiper-art.php, art.js): its own
+   styles, apart from frontend.css. A stage as tall as its Height per device
+   (a ring square, an SVG shape as its drawing; never wider than the column),
+   where its Alignment puts it (its side margins); art.js places the pieces in it. */
+
+/* Height in % (class-wp-swiper-art.php block_heights()): the block that %
+   of its parent's height, as a slider's; else as tall as it is. */
+.wp-swiper-art {
+	width: 100%;
+	height: var(--wp-swiper-art-block-height, auto);
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art {
+		height: var(--wp-swiper-art-block-height-tablet, var(--wp-swiper-art-block-height, auto));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art {
+		height: var(--wp-swiper-art-block-height-mobile, var(--wp-swiper-art-block-height-tablet, var(--wp-swiper-art-block-height, auto)));
+	}
+}
+
+.wp-swiper-art__stage {
+	position: relative;
+	width: min(100%, var(--wp-swiper-art-size, 560px));
+	margin: var(--wp-swiper-art-margin, 0 auto);
+	aspect-ratio: 1;
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art__stage {
+		width: min(100%, var(--wp-swiper-art-size-tablet, var(--wp-swiper-art-size, 560px)));
+		margin: var(--wp-swiper-art-margin-tablet, var(--wp-swiper-art-margin, 0 auto));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art__stage {
+		width: min(100%, var(--wp-swiper-art-size-mobile, var(--wp-swiper-art-size-tablet, var(--wp-swiper-art-size, 560px))));
+		margin: var(--wp-swiper-art-margin-mobile, var(--wp-swiper-art-margin-tablet, var(--wp-swiper-art-margin, 0 auto)));
+	}
+}
+
+/* The grids: as wide as the column, as tall as its Height per device (%:
+   all of the block's; "auto": art.js fills the column's free height). */
+.wp-swiper-art.wp-swiper-art--wide .wp-swiper-art__stage {
+	width: 100%;
+	height: var(--wp-swiper-art-height, 500px);
+	margin: 0;
+	aspect-ratio: auto;
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art.wp-swiper-art--wide .wp-swiper-art__stage {
+		height: var(--wp-swiper-art-height-tablet, var(--wp-swiper-art-height, 500px));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art.wp-swiper-art--wide .wp-swiper-art__stage {
+		height: var(--wp-swiper-art-height-mobile, var(--wp-swiper-art-height-tablet, var(--wp-swiper-art-height, 500px)));
+	}
+}
+
+/* SVG shape: the stage at its drawing's proportions (width / height), its
+   width as a ring's (Size). */
+.wp-swiper-art.wp-swiper-art--shape .wp-swiper-art__stage {
+	aspect-ratio: var(--wp-swiper-art-ratio, 1);
+}
+
+/* A photo's piece: its box (art.js), cut to its shape; hidden until placed. */
+.wp-swiper-art__piece {
+	position: absolute;
+	overflow: hidden;
+	opacity: 0;
+	transition: opacity 0.4s ease;
+}
+
+.wp-swiper-art.is-ready .wp-swiper-art__piece {
+	opacity: 1;
+}
+
+.wp-swiper-art__piece[hidden] {
+	display: none;
+}
+
+/* The middle circle: cut by clip-path as the other pieces are. A rounded
+   box with overflow: hidden is not enough: phone browsers (Safari above all)
+   put the photo in it on a layer of its own while it fades in or zooms, and
+   that layer shows square, behind the pieces around it. */
+.wp-swiper-art__piece--circle {
+	border-radius: 50%;
+	clip-path: circle(50% at 50% 50%);
+}
+
+/* A piece's photo (with its link and caption) fills it; Photo swapping fades
+   a new one in over it (art.js), at the Fade speed. */
+.wp-swiper-art__piece > .wp-swiper-art__photo {
+	position: absolute;
+	inset: 0;
+	opacity: 1;
+	transition: opacity var(--wp-swiper-art-speed, 800ms) ease;
+}
+
+.wp-swiper-art__piece > .wp-swiper-art__photo.is-entering {
+	opacity: 0;
+}
+
+.wp-swiper-art__link {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.wp-swiper-art .wp-swiper-art__image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	object-fit: cover;
+	transition: transform 0.6s ease;
+}
+
+/* "Open images in a lightbox": a photo opens it (art.js), also from the keyboard. */
+.wp-swiper-art--lightbox .wp-swiper-art__piece {
+	cursor: zoom-in;
+}
+
+.wp-swiper-art__piece:focus {
+	outline: none;
+}
+
+/* The photo in focus (keyboard): brighter, and zoomed with Zoom on hover. */
+.wp-swiper-art__piece:focus-visible .wp-swiper-art__image {
+	filter: brightness(1.12);
+}
+
+.wp-swiper-art--hover-zoom .wp-swiper-art__piece:focus-visible .wp-swiper-art__image {
+	transform: scale(1.06);
+}
+
+/* "Zoom on hover" (WP_Swiper_Settings::hover_zoom()): a gentle zoom of the
+   photo under the pointer, where there is one (not on touch screens). */
+@media (hover: hover) {
+	.wp-swiper-art--hover-zoom .wp-swiper-art__piece:hover .wp-swiper-art__image {
+		transform: scale(1.06);
+	}
+}
+
+/* SVG shape: another file on tablet or mobile, its proportions there. */
+@media (max-width: 1024px) {
+	.wp-swiper-art.wp-swiper-art--shape .wp-swiper-art__stage {
+		aspect-ratio: var(--wp-swiper-art-ratio-tablet, var(--wp-swiper-art-ratio, 1));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art.wp-swiper-art--shape .wp-swiper-art__stage {
+		aspect-ratio: var(--wp-swiper-art-ratio-mobile, var(--wp-swiper-art-ratio-tablet, var(--wp-swiper-art-ratio, 1)));
+	}
+}
+
+/* SVG shape, one photo through all the windows (art.js): each window's
+   photo as large as the stage and where the window is in it, so together
+   they show one photo; zoomed all at once, from the stage's middle. */
+.wp-swiper-art--one .wp-swiper-art__piece > .wp-swiper-art__photo {
+	inset: auto;
+	top: calc(-1 * var(--wp-swiper-art-oy, 0px));
+	left: calc(-1 * var(--wp-swiper-art-ox, 0px));
+	width: var(--wp-swiper-art-sw, 100%);
+	height: var(--wp-swiper-art-sh, 100%);
+}
+
+/* Content in a window (art.js fill(); Ring, the grids with a circle or
+   square, SVG shape): until it is moved into its window, hidden (should a
+   theme show [hidden] elements); there, it fills the window's box and its
+   shape cuts it, its background too (frontend.css draws it). No photo to
+   open, no Gradient over it. */
+.wp-swiper-art__content-pool {
+	display: none;
+}
+
+.wp-swiper-art__piece > .wp-swiper-content {
+	position: absolute;
+	inset: 0;
+}
+
+/* A round window (the middle circle): the image and text in the square that
+   fits in it (70.71% of it), its Padding inside that; the background still
+   fills the circle. */
+.wp-swiper-art__piece--circle > .wp-swiper-content > .wp-swiper-content__inner {
+	width: 70.71%;
+	height: 70.71%;
+}
+
+.wp-swiper-art--lightbox .wp-swiper-art__piece.wp-swiper-art__piece--content {
+	cursor: auto;
+}
+
+.wp-swiper-art--gradient .wp-swiper-art__piece.wp-swiper-art__piece--content::after {
+	content: none;
+}
+
+/* Gradient: over the photos, as large as the stage and where the window is
+   in it (art.js: --wp-swiper-art-gx / -gy / -gw / -gh), so one goes across
+   the whole shape (Text mask: the word); each window's shape cuts it, the
+   gaps stay empty. Under a caption or border; clicks go through. */
+.wp-swiper-art--gradient .wp-swiper-art__piece::after {
+	content: "";
+	position: absolute;
+	top: calc(-1 * var(--wp-swiper-art-gy, 0px));
+	left: calc(-1 * var(--wp-swiper-art-gx, 0px));
+	z-index: 1;
+	width: var(--wp-swiper-art-gw, 100%);
+	height: var(--wp-swiper-art-gh, 100%);
+	background: var(--wp-swiper-art-gradient, none);
+	pointer-events: none;
+}
+
+.wp-swiper-art--one .wp-swiper-art__piece:hover .wp-swiper-art__image,
+.wp-swiper-art--one .wp-swiper-art__piece:focus-visible .wp-swiper-art__image {
+	transform: none;
+}
+
+@media (hover: hover) {
+	.wp-swiper-art--one.wp-swiper-art--hover-zoom .wp-swiper-art__stage:hover .wp-swiper-art__piece .wp-swiper-art__image {
+		transform: scale(1.06);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wp-swiper-art--one.wp-swiper-art--hover-zoom .wp-swiper-art__stage:hover .wp-swiper-art__piece .wp-swiper-art__image {
+		transform: none;
+	}
+
+	.wp-swiper-art__piece,
+	.wp-swiper-art__piece > .wp-swiper-art__photo,
+	.wp-swiper-art .wp-swiper-art__image {
+		transition: none;
+	}
+
+	.wp-swiper-art--hover-zoom .wp-swiper-art__piece:hover .wp-swiper-art__image,
+	.wp-swiper-art--hover-zoom .wp-swiper-art__piece:focus-visible .wp-swiper-art__image {
+		transform: none;
+	}
+}
+
+/* A photo's caption (the Caption page): its background over the whole piece
+   (the piece's shape cuts it), the text where art.js puts it, in the middle
+   of the shape (--wp-swiper-art-cx / -cy) and no wider than the shape is
+   there (--wp-swiper-art-cw). Clicks go through to the photo. */
+.wp-swiper-art__caption {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	/* Gradient: darkest at the text, fading out towards the edges. */
+	background: radial-gradient(circle at var(--wp-swiper-art-cx, 50%) var(--wp-swiper-art-cy, 50%), var(--wp-swiper-caption-bg-from, rgba(0, 0, 0, 0.65)), var(--wp-swiper-caption-bg-to, rgba(0, 0, 0, 0)) 75%);
+	color: var(--wp-swiper-caption-color, #fff);
+	font-size: var(--wp-swiper-caption-size, 16px);
+	line-height: 1.3;
+	pointer-events: none;
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art__caption {
+		font-size: var(--wp-swiper-caption-size-tablet, var(--wp-swiper-caption-size, 16px));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art__caption {
+		font-size: var(--wp-swiper-caption-size-mobile, var(--wp-swiper-caption-size-tablet, var(--wp-swiper-caption-size, 16px)));
+	}
+}
+
+.wp-swiper-art--caption-solid .wp-swiper-art__caption {
+	background: var(--wp-swiper-caption-bg-from, rgba(0, 0, 0, 0.65));
+}
+
+/* Custom gradient: its own colors over the whole piece (its shape cuts it). */
+.wp-swiper-art--caption-custom .wp-swiper-art__caption {
+	background: var(--wp-swiper-caption-gradient, none);
+}
+
+.wp-swiper-art--caption-nobg .wp-swiper-art__caption {
+	background: none;
+}
+
+/* The caption's text; its lines, paragraphs or headings, take the caption's
+   size and color, not the theme's heading styles. */
+.wp-swiper-art .wp-swiper-art__caption .wp-swiper-art__caption-text > :is(p, h1, h2, h3, h4, h5, h6) {
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	font-size: inherit;
+	line-height: inherit;
+}
+
+.wp-swiper-art .wp-swiper-art__caption .wp-swiper-art__caption-text {
+	position: absolute;
+	top: var(--wp-swiper-art-cy, 50%);
+	left: var(--wp-swiper-art-cx, 50%);
+	box-sizing: border-box;
+	width: max-content;
+	max-width: var(--wp-swiper-art-cw, 80%);
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	font-size: inherit;
+	line-height: inherit;
+	text-align: center;
+	overflow-wrap: break-word;
+	transform: translate(-50%, -50%);
+}
+
+/* A caption's own weight (one for every screen), else the one saved for the
+   whole slider (until 2.8); none: the tag's own. */
+.wp-swiper-art--caption-weight .wp-swiper-art__caption .wp-swiper-art__caption-text,
+.wp-swiper-art .wp-swiper-art__caption--weight .wp-swiper-art__caption-text {
+	font-weight: var(--wp-swiper-caption-weight);
+}
+
+.wp-swiper-art--caption-weight .wp-swiper-art__caption .wp-swiper-art__caption-text > :is(p, h1, h2, h3, h4, h5, h6),
+.wp-swiper-art .wp-swiper-art__caption--weight .wp-swiper-art__caption-text > :is(p, h1, h2, h3, h4, h5, h6) {
+	font-weight: inherit;
+}
+
+.wp-swiper-art--caption-shadow .wp-swiper-art__caption .wp-swiper-art__caption-text {
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 14px rgba(0, 0, 0, 0.35);
+}
+
+/* Image border: a line along each shape (art.js), over the photo and its
+   caption; twice the width, as the shape cuts off its outer half. Width per
+   device (0: none there), one color. */
+.wp-swiper-art__border {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.wp-swiper-art__border path {
+	fill: none;
+	stroke: var(--wp-swiper-art-border-color, #fff);
+	stroke-width: calc(var(--wp-swiper-art-border-width, 0px) * 2);
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art__border path {
+		stroke-width: calc(var(--wp-swiper-art-border-width-tablet, var(--wp-swiper-art-border-width, 0px)) * 2);
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art__border path {
+		stroke-width: calc(var(--wp-swiper-art-border-width-mobile, var(--wp-swiper-art-border-width-tablet, var(--wp-swiper-art-border-width, 0px))) * 2);
+	}
+}
+
+/* Image shadow (WP_Swiper_Settings::shadow()): on the stage, so it follows
+   each piece's shape (CSS drop-shadow, no spread), out of its box (no room
+   taken from the photos). */
+.wp-swiper-art--shadow .wp-swiper-art__stage {
+	filter: var(--wp-swiper-art-shadow, none);
+}
+
+/* Text mask: its word as text for screen readers and search (the letters
+   drawn are its pictures); the letters' clip paths and the heading probe
+   (art.js), out of view and taking no room. */
+.wp-swiper-art__word,
+.wp-swiper-art__probe {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	clip: rect(0, 0, 0, 0) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+}
+
+.wp-swiper-art__clips {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+}
+
+/* Captions on the middle photo only: the ring's pieces show none. */
+.wp-swiper-art--caption-middle .wp-swiper-art__piece:not([data-piece="0"]) .wp-swiper-art__caption {
+	display: none;
+}
+
+/* Ring: an image and text in the opening, either or both (class-wp-swiper-art.php
+   opening()): art.js gives it the free space there (a gap from the photos), its
+   content in the middle of it, the image over the text (art.js cuts the text
+   with "…" where they do not fit, its size as set). Beside the stage, over the block. */
+.wp-swiper-art {
+	position: relative;
+}
+
+.wp-swiper-art__opening {
+	position: absolute;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: 0;
+}
+
+.wp-swiper-art__opening[hidden] {
+	display: none;
+}
+
+.wp-swiper-art__opening-inner {
+	--wp-swiper-art-opening-room: var(--wp-swiper-art-opening-size, 100%);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6em;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art__opening-inner {
+		--wp-swiper-art-opening-room: var(--wp-swiper-art-opening-size-tablet, var(--wp-swiper-art-opening-size, 100%));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art__opening-inner {
+		--wp-swiper-art-opening-room: var(--wp-swiper-art-opening-size-mobile, var(--wp-swiper-art-opening-size-tablet, var(--wp-swiper-art-opening-size, 100%)));
+	}
+}
+
+/* The image: its proportions kept, at most its Image size (% of the space);
+   with text under it, at most half the height. */
+.wp-swiper-art .wp-swiper-art__opening-image {
+	display: block;
+	flex: 0 0 auto;
+	width: auto;
+	height: auto;
+	max-width: var(--wp-swiper-art-opening-room);
+	max-height: var(--wp-swiper-art-opening-room);
+	object-fit: contain;
+}
+
+.wp-swiper-art .wp-swiper-art__opening-image:not(:only-child) {
+	max-height: min(var(--wp-swiper-art-opening-room), 50%);
+}
+
+/* The text: the editor's (paragraphs, headings, links...), centred unless
+   aligned there, at its Font size per device. */
+.wp-swiper-art__opening-text {
+	flex: 0 0 auto;
+	max-width: 100%;
+	font-size: var(--wp-swiper-art-opening-font, 16px);
+	line-height: 1.3;
+	text-align: center;
+	overflow-wrap: break-word;
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art__opening-text {
+		font-size: var(--wp-swiper-art-opening-font-tablet, var(--wp-swiper-art-opening-font, 16px));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art__opening-text {
+		font-size: var(--wp-swiper-art-opening-font-mobile, var(--wp-swiper-art-opening-font-tablet, var(--wp-swiper-art-opening-font, 16px)));
+	}
+}
+
+.wp-swiper-art .wp-swiper-art__opening-text > :is(p, h1, h2, h3, h4, h5, h6, ul, ol) {
+	margin: 0 0 0.4em;
+}
+
+.wp-swiper-art .wp-swiper-art__opening-text > :last-child {
+	margin-bottom: 0;
+}
+
+/* "Use as background" (the grids, class-wp-swiper-art.php; art.js puts it
+   first in the block with the class given): it fills the block behind its
+   content, as a slider does (frontend.css, which a page with Art alone may
+   not load: the block's rules again here). Nothing of it takes clicks. */
+.wp-swiper-bg-host {
+	isolation: isolate;
+}
+
+.wp-swiper-bg-host--static {
+	position: relative;
+}
+
+.wp-swiper-art.wp-swiper-art--background {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	width: auto;
+	height: auto;
+	margin: 0;
+	overflow: hidden;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+/* The block's height, not the Height. */
+.wp-swiper-art.wp-swiper-art--wide.wp-swiper-art--background .wp-swiper-art__stage {
+	height: 100%;
+}
+
+/* "Overlay": a color over the photos, under the content. */
+.wp-swiper-art.wp-swiper-art--background.wp-swiper-art--bg-overlay::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	background: var(--wp-swiper-bg-overlay, transparent);
+	pointer-events: none;
+}
+
+/* A ring or SVG shape as a background (class-wp-swiper-art.php
+   background_fit()): its proportions kept, the largest that fits in the
+   block (Contain) or the smallest that fills it (Cover), placed by its
+   Background position: a share of the room left (or of what is cut off)
+   each way. Sizes in the block's container units, per device. */
+.wp-swiper-art.wp-swiper-art--background.wp-swiper-art--bg-fit {
+	--wp-swiper-art-bg-w-now: var(--wp-swiper-art-bg-w, min(100cqw, 100cqh));
+	--wp-swiper-art-bg-ratio-now: var(--wp-swiper-art-bg-ratio, 1);
+	--wp-swiper-art-bg-x-now: var(--wp-swiper-art-bg-x, 0.5);
+	--wp-swiper-art-bg-y-now: var(--wp-swiper-art-bg-y, 0.5);
+
+	container-type: size;
+}
+
+@media (max-width: 1024px) {
+	.wp-swiper-art.wp-swiper-art--background.wp-swiper-art--bg-fit {
+		--wp-swiper-art-bg-w-now: var(--wp-swiper-art-bg-w-tablet, var(--wp-swiper-art-bg-w, min(100cqw, 100cqh)));
+		--wp-swiper-art-bg-ratio-now: var(--wp-swiper-art-bg-ratio-tablet, var(--wp-swiper-art-bg-ratio, 1));
+		--wp-swiper-art-bg-x-now: var(--wp-swiper-art-bg-x-tablet, var(--wp-swiper-art-bg-x, 0.5));
+		--wp-swiper-art-bg-y-now: var(--wp-swiper-art-bg-y-tablet, var(--wp-swiper-art-bg-y, 0.5));
+	}
+}
+
+@media (max-width: 767px) {
+	.wp-swiper-art.wp-swiper-art--background.wp-swiper-art--bg-fit {
+		--wp-swiper-art-bg-w-now: var(--wp-swiper-art-bg-w-mobile, var(--wp-swiper-art-bg-w-tablet, var(--wp-swiper-art-bg-w, min(100cqw, 100cqh))));
+		--wp-swiper-art-bg-ratio-now: var(--wp-swiper-art-bg-ratio-mobile, var(--wp-swiper-art-bg-ratio-tablet, var(--wp-swiper-art-bg-ratio, 1)));
+		--wp-swiper-art-bg-x-now: var(--wp-swiper-art-bg-x-mobile, var(--wp-swiper-art-bg-x-tablet, var(--wp-swiper-art-bg-x, 0.5)));
+		--wp-swiper-art-bg-y-now: var(--wp-swiper-art-bg-y-mobile, var(--wp-swiper-art-bg-y-tablet, var(--wp-swiper-art-bg-y, 0.5)));
+	}
+}
+
+.wp-swiper-art.wp-swiper-art--background.wp-swiper-art--bg-fit .wp-swiper-art__stage {
+	position: absolute;
+	top: calc((100cqh - var(--wp-swiper-art-bg-w-now) / var(--wp-swiper-art-bg-ratio-now)) * var(--wp-swiper-art-bg-y-now));
+	left: calc((100cqw - var(--wp-swiper-art-bg-w-now)) * var(--wp-swiper-art-bg-x-now));
+	width: var(--wp-swiper-art-bg-w-now);
+	height: auto;
+	max-width: none;
+	margin: 0;
+	aspect-ratio: var(--wp-swiper-art-bg-ratio-now);
+}
